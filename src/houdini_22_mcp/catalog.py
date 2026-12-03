@@ -1,4 +1,4 @@
-"""Canonical catalog of all 85 Houdini 22 MCP actions across 8 domains."""
+"""Canonical catalog of all 91 Houdini 22 MCP actions across 8 domains."""
 
 from __future__ import annotations
 
@@ -1251,6 +1251,101 @@ ACTIONS: list[ActionSpec] = [
         mutating=False,
         tier="standard",
         input_schema=_obj({"node_path": _STR, "limit": _INT}, ["node_path"]),
+    ),
+    ActionSpec(
+        name="rig_apex_script_helper",
+        domain="animation",
+        rpc_method="rig.apex_script_helper",
+        description="Query Houdini 22 APEX node types/snippets or create an apexscript SOP with a validated script.",
+        mutating=True,
+        tier="standard",
+        input_schema=_obj(
+            {
+                "action": _STR,
+                "filter_text": _STR,
+                "snippet_name": _STR,
+                "parent_path": _STR,
+                "script": _STR,
+                "node_name": _STR,
+            }
+        ),
+    ),
+
+    # ------------------------------------------------------------------ COMPARE, TURNTABLE, PROFILER, JOBS & USD LAYERS (+5)
+    ActionSpec(
+        name="sys_compare_images",
+        domain="system_ui",
+        rpc_method="sys.compare_images",
+        description="Compare a candidate render/viewport image against a reference image (MAE, RMSE, PSNR, diff PNG).",
+        mutating=False,
+        tier="standard",
+        input_schema=_obj(
+            {
+                "candidate_path": _STR,
+                "reference_path": _STR,
+                "diff_output_path": _STR,
+                "return_base64": _BOOL,
+            },
+            ["candidate_path", "reference_path"],
+        ),
+    ),
+    ActionSpec(
+        name="sys_capture_turntable",
+        domain="system_ui",
+        rpc_method="sys.capture_turntable",
+        description="Capture a multi-angle turntable contact sheet from SceneViewer.",
+        mutating=False,
+        tier="standard",
+        input_schema=_obj(
+            {
+                "steps": _INT,
+                "width": _INT,
+                "height": _INT,
+                "output_path": _STR,
+                "return_base64": _BOOL,
+            }
+        ),
+    ),
+    ActionSpec(
+        name="sys_profile_network",
+        domain="system_ui",
+        rpc_method="sys.profile_network",
+        description="Profile node cook times under a network path and rank slowest bottleneck nodes.",
+        mutating=False,
+        tier="standard",
+        input_schema=_obj(
+            {
+                "network_path": _STR,
+                "recursive": _BOOL,
+                "force_recook": _BOOL,
+                "limit": _INT,
+            }
+        ),
+    ),
+    ActionSpec(
+        name="sys_job_manage",
+        domain="system_ui",
+        rpc_method="sys.job_manage",
+        description="Track or run long-running background cook/render jobs (list, start, status, cancel).",
+        mutating=True,
+        tier="standard",
+        input_schema=_obj(
+            {
+                "action": _STR,
+                "job_id": _STR,
+                "node_path": _STR,
+                "job_type": _STR,
+            }
+        ),
+    ),
+    ActionSpec(
+        name="solaris_inspect_layers",
+        domain="solaris",
+        rpc_method="solaris.inspect_layers",
+        description="Inspect USD stage layers (root layer, sublayers, session layer, muted/used layers) on a LOP node.",
+        mutating=False,
+        tier="standard",
+        input_schema=_obj({"node_path": _STR}, ["node_path"]),
     ),
 ]
 

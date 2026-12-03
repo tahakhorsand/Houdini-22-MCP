@@ -105,7 +105,7 @@ class CapabilityRouter:
         return types.Tool(
             name=self.ROUTER_TOOL_NAME,
             description=(
-                "Central Houdini 22 capability controller. Search all 85 Houdini actions, "
+                "Central Houdini 22 capability controller. Search all 91 Houdini actions, "
                 "inspect schemas, activate/deactivate domain toolsets dynamically, switch "
                 "tool distribution profile (full/balanced/compact/adaptive), or invoke any "
                 "action directly by name."

@@ -149,7 +149,7 @@ def create_mcp_server(
                 types.Resource(
                     uri="houdini://router/catalog",
                     name="Houdini 22 MCP Action Catalog",
-                    description="Full JSON catalog of all 85 Houdini 22 MCP actions across 8 domains.",
+                    description="Full JSON catalog of all 91 Houdini 22 MCP actions across 8 domains.",
                     mimeType="application/json",
                 ),
                 types.Resource(
@@ -287,7 +287,7 @@ def create_mcp_server(
             "project (.hip file, active network editor path, selected nodes, and existing "
             "networks). Work directly inside that currently open project and NEVER clear "
             "(new) or load a different .hip file unless the user explicitly asks to switch "
-            "or start a new project. Use `houdini_router` to search all 85 Houdini actions, "
+            "or start a new project. Use `houdini_router` to search all 91 Houdini actions, "
             "activate specialized domain toolsets, or switch profiles."
         ),
         on_list_tools=on_list_tools,

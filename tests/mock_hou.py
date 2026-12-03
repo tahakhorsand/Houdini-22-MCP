@@ -497,6 +497,25 @@ class MockUsdStage:
     def GetPrimAtPath(self, path: str) -> MockUsdPrim | None:
         return self._prims.get(path)
 
+    def GetRootLayer(self) -> Any:
+        class _Layer:
+            identifier = "anon:root.usda"
+            subLayerPaths = ["shots/base.usda"]
+
+        return _Layer()
+
+    def GetSessionLayer(self) -> Any:
+        class _Layer:
+            identifier = "anon:session.usda"
+
+        return _Layer()
+
+    def GetMutedLayers(self) -> list[str]:
+        return []
+
+    def GetUsedLayers(self) -> list[Any]:
+        return [self.GetRootLayer(), self.GetSessionLayer()]
+
 
 class MockCategory:
     def __init__(self, name: str, types: list[str]) -> None:
@@ -946,6 +965,7 @@ class MockHou:
             "Top": MockCategory("Top", ["pythonscript"]),
             "Vop": MockCategory("Vop", ["principledshader::2.0", "const", "add"]),
             "Driver": MockCategory("Driver", ["ifd"]),
+            "Apex": MockCategory("Apex", ["TransformObject", "rig::IKTwoBone"]),
         }
         self._root = MockNode("/", MockNodeType("root", self._cats["Object"]))
         for net_name, cat_name in (

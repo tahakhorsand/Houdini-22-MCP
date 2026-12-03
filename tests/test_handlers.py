@@ -164,3 +164,21 @@ def test_geometry_solaris_simulation_animation_cops_tops_sys(disp):
     assert skel_info["joint_count"] == 3
     apex_info = d.dispatch("rig.inspect_apex_graph", {"node_path": rig["skeleton"]})
     assert apex_info["apex_node_count"] == 3
+
+    # APEX Script Helper, USD Layers, Network Profiler & Background Jobs
+    apex_types = d.dispatch("rig.apex_script_helper", {"action": "list_types"})
+    assert apex_types["count"] >= 2
+    snip = d.dispatch("rig.apex_script_helper", {"action": "get_snippet", "snippet_name": "fk_chain"})
+    assert "TransformObject" in snip["code"]
+
+    layers = d.dispatch("solaris.inspect_layers", {"node_path": "/stage"})
+    assert layers["root_layer"] == "anon:root.usda"
+    assert layers["sublayers"] == ["shots/base.usda"]
+
+    prof = d.dispatch("sys.profile_network", {"network_path": "/obj"})
+    assert prof["node_count"] >= 1
+
+    job = d.dispatch("sys.job_manage", {"action": "start", "node_path": rig["skeleton"], "job_type": "cook"})
+    assert "job_id" in job
+    jobs_list = d.dispatch("sys.job_manage", {"action": "list"})
+    assert jobs_list["count"] >= 1

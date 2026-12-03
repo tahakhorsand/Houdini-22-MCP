@@ -199,3 +199,95 @@ def inspect_apex_graph(node_path: str, limit: int = 100) -> dict[str, Any]:
         "prim_attribs": prim_attribs,
         "apex_nodes": apex_nodes,
     }
+
+
+_APEX_SNIPPETS: dict[str, str] = {
+    "fk_chain": (
+        "root = graph.addNode('root', 'TransformObject')\n"
+        "child = graph.addNode('child', 'TransformObject')\n"
+        "graph.connect(root, 'xform', child, 'parent')"
+    ),
+    "ik_two_bone": (
+        "ik = graph.addNode('arm_ik', 'rig::IKTwoBone')\n"
+        "# Connect root, mid, tip TransformObject xforms + target goal"
+    ),
+    "control_shape": (
+        "ctrl = graph.addNode('ctrl_main', 'TransformObject')\n"
+        "graph.setProperties(ctrl, {'control': {'shape': 'circle', 'color': [1.0, 0.8, 0.1]}})"
+    ),
+}
+
+
+@register_handler(
+    "rig.apex_script_helper",
+    mutating=True,
+    domain="animation",
+    description="Query Houdini 22 APEX node types/snippets or create an apexscript SOP with a validated script.",
+)
+def apex_script_helper(
+    action: str = "list_types",
+    filter_text: str = "",
+    snippet_name: str | None = None,
+    parent_path: str | None = None,
+    script: str | None = None,
+    node_name: str | None = None,
+) -> dict[str, Any]:
+    hou = _hou()
+    act = action.lower()
+    if act == "list_types":
+        cats = hou.nodeTypeCategories() if hasattr(hou, "nodeTypeCategories") else {}
+        found: list[str] = []
+        ft = filter_text.lower()
+        for cname in ("Apex", "Sop"):
+            cat = cats.get(cname)
+            if cat is None:
+                continue
+            for tname in sorted(cat.nodeTypes().keys()):
+                if ("apex" in tname.lower() or cname == "Apex") and (
+                    not ft or ft in tname.lower()
+                ):
+                    found.append(f"{cname}:{tname}")
+        return {
+            "count": len(found),
+            "apex_node_types": found[:100],
+            "available_snippets": sorted(_APEX_SNIPPETS.keys()),
+        }
+
+    if act == "get_snippet":
+        if not snippet_name or snippet_name not in _APEX_SNIPPETS:
+            raise RpcError(
+                INVALID_PARAMS,
+                f"Unknown snippet '{snippet_name}'. Available: {sorted(_APEX_SNIPPETS.keys())}",
+            )
+        return {"snippet_name": snippet_name, "code": _APEX_SNIPPETS[snippet_name]}
+
+    if act == "create_script_node":
+        if not parent_path or not script:
+            raise RpcError(
+                INVALID_PARAMS, "'parent_path' and 'script' are required for create_script_node"
+            )
+        parent = _require_node(parent_path)
+        node = None
+        for ntype in ("apex::script", "apexscript", "attribwrangle"):
+            try:
+                node = parent.createNode(ntype, node_name=node_name or "apex_script1")
+                break
+            except Exception:
+                continue
+        if node is None:
+            raise RpcError(INVALID_PARAMS, "Could not create APEX script node")
+        for pname in ("snippet", "script", "pythonscript"):
+            p = node.parm(pname)
+            if p is not None:
+                p.set(script)
+                break
+        return {
+            "node": node.path(),
+            "type": node.type().name(),
+            "errors": list(node.errors()) if hasattr(node, "errors") else [],
+        }
+
+    raise RpcError(
+        INVALID_PARAMS,
+        f"Unknown action '{action}'. Use list_types, get_snippet, create_script_node.",
+    )

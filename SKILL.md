@@ -1,6 +1,6 @@
 ---
 name: houdini-22-mcp
-description: Deep control of SideFX Houdini 22 via Houdini 22 MCP (85 actions across 8 domains, active project auto-detection, atomic Graph-as-Code, Solaris/Karma XPU, classic /mat & /out, VEX/VOPs, KineFX/APEX, simulation, COPs/TOPs, Quad-View & pane screenshots, and built-in Houdini help). Read this skill to both operate Houdini 22 and self-install/configure Houdini 22 MCP for any AI agent (Antigravity, Bionic, LM Studio, Claude Code, Codex, Cursor, Windsurf, Cline).
+description: Deep control of SideFX Houdini 22 via Houdini 22 MCP (91 actions across 8 domains, active project auto-detection, atomic Graph-as-Code, Solaris/Karma XPU + USD layers, classic /mat & /out, VEX/VOPs, KineFX/APEX Script, simulation, COPs/TOPs, Quad-View/turntable/pane screenshots, visual reference comparison, network cook profiler, background jobs, and built-in Houdini help). Read this skill to both operate Houdini 22 and self-install/configure Houdini 22 MCP for any AI agent (Antigravity, Bionic, LM Studio, Claude Code, Codex, Cursor, Windsurf, Cline).
 ---
 
 # Houdini 22 MCP — Universal Agent Skill & Setup Guide
@@ -21,7 +21,7 @@ Repository: `https://github.com/tahakhorsand/Houdini-22-MCP`
 2. **Use Atomic Graph-as-Code for Networks**:
    - Prefer `graph_batch_execute` with `$alias` references and `auto_layout: true` when creating/wiring multiple nodes so everything executes in a single Houdini undo group with automatic rollback on failure.
 3. **Choose the Right Capability Profile**:
-   - Flagship agents (Antigravity, Claude Code, Codex): `--profile full` (all 85 granular tools + `houdini_router`) or `--profile adaptive`.
+   - Flagship agents (Antigravity, Claude Code, Codex): `--profile full` (all 91 granular tools + `houdini_router`) or `--profile adaptive`.
    - Local / compact-context agents (**Bionic**, **LM Studio**, local models): `--profile compact --model-tier local` (10 unified tools: 8 `domain_*` dispatchers + `houdini_batch` + `houdini_router`) or `--profile adaptive`.
    - When using `adaptive` or `compact`, use `houdini_router(action="search_actions", query=...)` and `houdini_router(action="describe_action", action_name=...)` before calling unfamiliar actions.
 4. **Always Verify Your Edits**:

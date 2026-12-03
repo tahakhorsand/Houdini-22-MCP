@@ -619,3 +619,293 @@ def houdini_help(
     else:
         result["found"] = True
     return result
+
+
+@register_handler(
+    "sys.compare_images",
+    mutating=False,
+    domain="system_ui",
+    description="Compare a candidate render/viewport image against a reference image using Qt QImage (MAE, RMSE, PSNR, and optional diff PNG).",
+)
+def compare_images(
+    candidate_path: str,
+    reference_path: str,
+    diff_output_path: str | None = None,
+    return_base64: bool = True,
+) -> dict[str, Any]:
+    import math
+
+    if not os.path.isfile(candidate_path):
+        raise RpcError(INVALID_PARAMS, f"Candidate image not found: {candidate_path}")
+    if not os.path.isfile(reference_path):
+        raise RpcError(INVALID_PARAMS, f"Reference image not found: {reference_path}")
+
+    from ..ui.qt_compat import QtCore, QtGui
+
+    img_a = QtGui.QImage(candidate_path).convertToFormat(QtGui.QImage.Format_RGBA8888)
+    img_b = QtGui.QImage(reference_path).convertToFormat(QtGui.QImage.Format_RGBA8888)
+    if img_a.isNull() or img_b.isNull():
+        raise RpcError(INVALID_PARAMS, "Could not decode candidate or reference image")
+
+    if img_a.size() != img_b.size():
+        img_b = img_b.scaled(
+            img_a.size(),
+            QtCore.Qt.IgnoreAspectRatio,
+            QtCore.Qt.SmoothTransformation,
+        )
+
+    w, h = img_a.width(), img_a.height()
+    buf_a = bytes(img_a.constBits())
+    buf_b = bytes(img_b.constBits())
+    total_channels = w * h * 3
+
+    abs_sum = 0
+    sq_sum = 0
+    diff_bytes = bytearray(w * h * 4) if diff_output_path or return_base64 else None
+
+    for i in range(0, w * h * 4, 4):
+        dr = abs(buf_a[i] - buf_b[i])
+        dg = abs(buf_a[i + 1] - buf_b[i + 1])
+        db = abs(buf_a[i + 2] - buf_b[i + 2])
+        abs_sum += dr + dg + db
+        sq_sum += dr * dr + dg * dg + db * db
+        if diff_bytes is not None:
+            diff_bytes[i] = min(255, dr * 2)
+            diff_bytes[i + 1] = min(255, dg * 2)
+            diff_bytes[i + 2] = min(255, db * 2)
+            diff_bytes[i + 3] = 255
+
+    mae = (abs_sum / total_channels) / 255.0 if total_channels else 0.0
+    rmse = math.sqrt(sq_sum / total_channels) / 255.0 if total_channels else 0.0
+    psnr = 20.0 * math.log10(1.0 / rmse) if rmse > 1e-9 else 100.0
+
+    out: dict[str, Any] = {
+        "width": w,
+        "height": h,
+        "mae": round(mae, 6),
+        "rmse": round(rmse, 6),
+        "psnr_db": round(psnr, 2),
+        "similarity_pct": round(max(0.0, (1.0 - rmse) * 100.0), 2),
+    }
+
+    if diff_bytes is not None:
+        diff_img = QtGui.QImage(
+            bytes(diff_bytes), w, h, w * 4, QtGui.QImage.Format_RGBA8888
+        )
+        out_file = diff_output_path or os.path.join(
+            tempfile.gettempdir(), "houdini_22_mcp_diff.png"
+        )
+        diff_img.save(out_file, "PNG")
+        out["diff_file_path"] = out_file
+        if return_base64 and os.path.isfile(out_file):
+            with open(out_file, "rb") as fh:
+                out["image_base64"] = base64.b64encode(fh.read()).decode("ascii")
+            out["mime_type"] = "image/png"
+    return out
+
+
+@register_handler(
+    "sys.capture_turntable",
+    mutating=False,
+    domain="system_ui",
+    description="Capture a multi-angle turntable contact sheet from SceneViewer by orbiting the view around the target.",
+)
+def capture_turntable(
+    steps: int = 4,
+    width: int = 512,
+    height: int = 512,
+    output_path: str | None = None,
+    return_base64: bool = True,
+) -> dict[str, Any]:
+    hou = _hou()
+    if not hou.isUIAvailable():
+        raise RpcError(INVALID_PARAMS, "UI is not available in headless session")
+
+    steps = max(2, min(int(steps), 12))
+    desktop = hou.ui.curDesktop()
+    viewer = desktop.paneTabOfType(hou.paneTabType.SceneViewer)
+    if viewer is None:
+        raise RpcError(INVALID_PARAMS, "No active SceneViewer pane found")
+
+    vp = viewer.curViewport()
+    vp.frameAll()
+    orig_view = vp.defaultCamera() if hasattr(vp, "defaultCamera") else None
+    tmp_dir = tempfile.gettempdir()
+    frame_files: list[str] = []
+
+    for idx in range(steps):
+        if orig_view is not None and hasattr(orig_view, "setRotation"):
+            yaw = (360.0 / steps) * idx
+            rot = orig_view.rotation()
+            orig_view.setRotation(hou.Matrix3(hou.hmath.buildRotateAboutAxis((0, 1, 0), yaw)) * rot)
+        out_file = os.path.join(tmp_dir, f"houdini_22_mcp_turn_{idx}.png")
+        flip = viewer.flipbookSettings().stash()
+        if hasattr(flip, "outputToMPlay"):
+            flip.outputToMPlay(False)
+        flip.output(out_file)
+        flip.frameRange((hou.frame(), hou.frame()))
+        flip.useResolution(True)
+        flip.resolution((int(width), int(height)))
+        viewer.flipbook(vp, flip)
+        frame_files.append(out_file)
+
+    from ..ui.qt_compat import QtGui
+
+    cols = min(4, steps)
+    rows = (steps + cols - 1) // cols
+    sheet = QtGui.QImage(cols * int(width), rows * int(height), QtGui.QImage.Format_RGBA8888)
+    sheet.fill(QtGui.QColor(24, 24, 24))
+    painter = QtGui.QPainter(sheet)
+    for idx, fpath in enumerate(frame_files):
+        if os.path.isfile(fpath):
+            img = QtGui.QImage(fpath)
+            c = idx % cols
+            r = idx // cols
+            painter.drawImage(c * int(width), r * int(height), img)
+    painter.end()
+
+    sheet_path = output_path or os.path.join(tmp_dir, "houdini_22_mcp_turntable.png")
+    sheet.save(sheet_path, "PNG")
+    res: dict[str, Any] = {
+        "steps": steps,
+        "sheet_path": sheet_path,
+        "frames": frame_files,
+    }
+    if return_base64 and os.path.isfile(sheet_path):
+        with open(sheet_path, "rb") as fh:
+            res["image_base64"] = base64.b64encode(fh.read()).decode("ascii")
+        res["mime_type"] = "image/png"
+    return res
+
+
+@register_handler(
+    "sys.profile_network",
+    mutating=False,
+    domain="system_ui",
+    description="Profile node cook times under a network path and rank the slowest bottleneck nodes in milliseconds.",
+)
+def profile_network(
+    network_path: str = "/obj",
+    recursive: bool = True,
+    force_recook: bool = False,
+    limit: int = 30,
+) -> dict[str, Any]:
+    import time
+
+    hou = _hou()
+    root = hou.node(network_path)
+    if root is None:
+        raise RpcError(INVALID_PARAMS, f"Network not found: {network_path}")
+
+    timings: list[dict[str, Any]] = []
+
+    def _walk(node: Any) -> None:
+        for child in node.children():
+            t0 = time.perf_counter()
+            err = None
+            if hasattr(child, "cook"):
+                try:
+                    child.cook(force=bool(force_recook))
+                except Exception as exc:
+                    err = str(exc)
+            dt_ms = (time.perf_counter() - t0) * 1000.0
+            timings.append(
+                {
+                    "path": child.path(),
+                    "type": child.type().name(),
+                    "cook_ms": round(dt_ms, 3),
+                    "error": err,
+                }
+            )
+            if recursive and child.children():
+                _walk(child)
+
+    _walk(root)
+    timings.sort(key=lambda x: x["cook_ms"], reverse=True)
+    total_ms = sum(t["cook_ms"] for t in timings)
+    return {
+        "network": root.path(),
+        "node_count": len(timings),
+        "total_ms": round(total_ms, 3),
+        "slowest_nodes": timings[: int(limit)],
+    }
+
+
+_JOBS: dict[str, dict[str, Any]] = {}
+
+
+@register_handler(
+    "sys.job_manage",
+    mutating=True,
+    domain="system_ui",
+    description="Track or run long-running background cook/render jobs (list, start, status, cancel) without blocking MCP timeouts.",
+)
+def job_manage(
+    action: str = "list",
+    job_id: str | None = None,
+    node_path: str | None = None,
+    job_type: str = "cook",
+) -> dict[str, Any]:
+    import threading
+    import time
+    import uuid
+
+    hou = _hou()
+    act = action.lower()
+    if act == "list":
+        return {"count": len(_JOBS), "jobs": list(_JOBS.values())}
+
+    if act == "status":
+        if not job_id or job_id not in _JOBS:
+            raise RpcError(INVALID_PARAMS, f"Job not found: {job_id}")
+        return dict(_JOBS[job_id])
+
+    if act == "cancel":
+        if not job_id or job_id not in _JOBS:
+            raise RpcError(INVALID_PARAMS, f"Job not found: {job_id}")
+        _JOBS[job_id]["cancelled"] = True
+        _JOBS[job_id]["status"] = "cancelled"
+        return dict(_JOBS[job_id])
+
+    if act == "start":
+        if not node_path:
+            raise RpcError(INVALID_PARAMS, "'node_path' is required for action='start'")
+        node = hou.node(node_path)
+        if node is None:
+            raise RpcError(INVALID_PARAMS, f"Node not found: {node_path}")
+        jid = uuid.uuid4().hex[:10]
+        _JOBS[jid] = {
+            "job_id": jid,
+            "node_path": node_path,
+            "job_type": job_type,
+            "status": "running",
+            "started_at": time.time(),
+            "finished_at": None,
+            "error": None,
+            "cancelled": False,
+        }
+
+        def _worker() -> None:
+            try:
+                if job_type == "render" and hasattr(node, "render"):
+                    node.render()
+                elif hasattr(node, "cookWorkItems"):
+                    node.cookWorkItems(block=True)
+                elif hasattr(node, "cook"):
+                    node.cook(force=True)
+                if not _JOBS[jid]["cancelled"]:
+                    _JOBS[jid]["status"] = "completed"
+            except Exception as exc:
+                _JOBS[jid]["status"] = "failed"
+                _JOBS[jid]["error"] = str(exc)
+            finally:
+                _JOBS[jid]["finished_at"] = time.time()
+
+        t = threading.Thread(target=_worker, name=f"H22Job-{jid}", daemon=True)
+        t.start()
+        return dict(_JOBS[jid])
+
+    raise RpcError(
+        INVALID_PARAMS,
+        f"Unknown job action '{action}'. Use list, start, status, cancel.",
+    )

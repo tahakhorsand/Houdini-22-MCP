@@ -2,12 +2,12 @@
 
 **Houdini 22 MCP** (`houdini-22-mcp`) is a deep, production-grade **SideFX Houdini 22** MCP server and native Houdini plugin with **active open-project detection**, a **Central Intelligent Capability Router**, and support for **Antigravity**, **LM Studio**, **Bionic**, **Claude Code**, **Codex**, and any MCP-compatible agent.
 
-- **85 deep Houdini RPC actions** across **8 domains**
+- **91 deep Houdini RPC actions** across **8 domains**
 - **Active Project Auto-Detection (`sys_active_context`)**: Automatically detects the currently open `.hip` scene, active network editor path, selected nodes, and `/obj` `/stage` `/img` `/tasks` contents so the agent works inside your live project without overwriting or resetting it
 - **Zero-dependency Houdini 22 plugin** (Python 3.13 stdlib + `hou` + `PySide6`/`PySide2`) on TCP port `18811`
 - **Atomic Graph-as-Code** (`graph_batch_execute`) with `$alias` wiring, single-undo grouping, and automatic rollback
 - **Qt Control Panel (`Houdini 22 MCP`)** with Start/Stop/Restart, live RPC log, Safety Modes (`FULL`, `SAFE`, `READ_ONLY`), and `Undo Last`
-- **LM Studio & Bionic Ready**: Auto-detects `lm-studio` / `bionic` clients and adapts tool count to 10 compact unified tools with full access to all 85 actions
+- **LM Studio & Bionic Ready**: Auto-detects `lm-studio` / `bionic` clients and adapts tool count to 10 compact unified tools with full access to all 91 actions
 
 ---
 
@@ -77,23 +77,23 @@ The agent works directly inside your open Houdini project unless you explicitly 
 
 | Profile | Exposed Tools | Best For |
 | --- | --- | --- |
-| `full` | All **85 granular tools** + `houdini_router` | Antigravity, Claude Code, Codex |
+| `full` | All **91 granular tools** + `houdini_router` | Antigravity, Claude Code, Codex |
 | `balanced` | `core` granular tools + 8 unified `domain_*` dispatchers + `houdini_router` | Mid-size models |
 | `compact` | 8 unified `domain_*` dispatchers + `houdini_batch` + `houdini_router` (**10 tools total**) | LM Studio, Bionic local models |
 | `adaptive` | Auto-detects client/model tier (`bionic`, `lm-studio`, `antigravity`, etc.); starts lean and expands domains live via `houdini_router` | Universal default |
 
 ---
 
-## Deep Houdini Domains (85 Actions)
+## Deep Houdini Domains (91 Actions)
 
 1. **`graph`** (22 actions): `create_node`, `delete_node`, `rename_node`, `copy_nodes`, `get_node_info`, `list_children`, `find_nodes`, `list_node_types`, `connect_nodes`, `disconnect_input`, `insert_node_between`, `reorder_inputs`, `set_flags`, `batch_execute` (atomic `$alias` + rollback), `layout_children`, `set_visuals`, `create_network_box`, `create_sticky_note`, `serialize_network`, `scene_snapshot`, `scene_diff`, `find_errors`.
 2. **`params`** (17 actions): `get`, `set`, `eval`, `get_schema`, `set_expression`, `link_channel`, `revert_to_default`, `get_ramp`, `set_ramp`, `multiparm_edit`, `spare_list`, `spare_add`, `spare_remove`, `hda_create`, `hda_info`, `hda_edit_section`, `hda_save_and_reload`.
 3. **`geometry`** (6 actions): `summary` (incl. VDB/volumes), `inspect_spreadsheet` (paginated), `create_wrangle` (instant VEX compile check), `vop_build_network` (connector-name VOP wiring), `import_file`, `export_file`.
-4. **`solaris`** (10 actions): `stage_tree`, `inspect_prim`, `set_variant`, `create_light`, `light_link`, `create_materialx_graph`, `karma_setup` (XPU/CPU), `set_hydra_delegate`, `render_create_classic_material` (`/mat`), `render_manage_rop` (`/out`).
+4. **`solaris`** (11 actions): `stage_tree`, `inspect_prim`, `inspect_layers`, `set_variant`, `create_light`, `light_link`, `create_materialx_graph`, `karma_setup` (XPU/CPU), `set_hydra_delegate`, `render_create_classic_material` (`/mat`), `render_manage_rop` (`/out`).
 5. **`simulation`** (6 actions): `inspect_dop`, `configure_solver`, `step_and_cook`, `reset_sim`, `cache_manage`, `list_installed_toolkits` (Axiom, MOPS, qLib, Modeler, Labs).
-6. **`animation`** (10 actions): `get_timeline`, `set_timeline`, `playback`, `keyframe_set`, `keyframe_delete`, `keyframe_list`, `takes_manage`, `rig_inspect_skeleton`, `rig_create_kinefx_chain`, `rig_inspect_apex_graph`.
+6. **`animation`** (11 actions): `get_timeline`, `set_timeline`, `playback`, `keyframe_set`, `keyframe_delete`, `keyframe_list`, `takes_manage`, `rig_inspect_skeleton`, `rig_create_kinefx_chain`, `rig_inspect_apex_graph`, `rig_apex_script_helper`.
 7. **`cops_tops`** (4 actions): `cops.list_and_inspect`, `cops.create_graph_and_export`, `tops.inspect_graph`, `tops.cook_or_dirty`.
-8. **`system_ui`** (10 actions): `active_context` (live open project detection), `info`, `scene_manage`, `env_and_prefs`, `viewport_control` (incl. PNG screenshot), `capture_pane_screenshot`, `render_quad_view`, `houdini_help`, `desktop_control`, `execute_python`.
+8. **`system_ui`** (14 actions): `active_context` (live open project detection), `info`, `scene_manage`, `env_and_prefs`, `viewport_control` (incl. PNG screenshot), `capture_pane_screenshot`, `render_quad_view`, `capture_turntable`, `compare_images`, `profile_network`, `job_manage`, `houdini_help`, `desktop_control`, `execute_python`.
 
 ---
 

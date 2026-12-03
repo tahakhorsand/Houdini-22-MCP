@@ -24,7 +24,7 @@ def test_catalog_matches_registered_houdini_handlers():
     registered = set(houdini_22_bridge.get_registered_methods())
     catalog_rpcs = set(ACTION_BY_RPC.keys())
     assert catalog_rpcs == registered
-    assert len(ACTIONS) == 85
+    assert len(ACTIONS) == 91
 
 
 def test_profiles_and_tool_counts():
@@ -32,7 +32,7 @@ def test_profiles_and_tool_counts():
 
     full_router = CapabilityRouter(bridge, profile=Profile.FULL)
     full_tools = full_router.get_exposed_tools()
-    assert len(full_tools) == len(ACTIONS) + 1  # 85 granular + houdini_router
+    assert len(full_tools) == len(ACTIONS) + 1  # 91 granular + houdini_router
 
     compact_router = CapabilityRouter(bridge, profile=Profile.COMPACT)
     compact_tools = compact_router.get_exposed_tools()

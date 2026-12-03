@@ -419,3 +419,34 @@ def set_hydra_delegate(delegate_name: str = "BRAY_HdKarmaXPU") -> dict[str, Any]
     elif hasattr(viewer, "setHydraRenderer"):
         viewer.setHydraRenderer(delegate_name)
     return {"viewport": vp.name(), "delegate": delegate_name}
+
+
+@register_handler(
+    "solaris.inspect_layers",
+    mutating=False,
+    domain="solaris",
+    description="Inspect USD stage layers (root layer, sublayers, session layer, muted layers) and composition info on a LOP node.",
+)
+def inspect_layers(node_path: str) -> dict[str, Any]:
+    node, stage = _require_lop_stage(node_path)
+    root_layer = stage.GetRootLayer() if hasattr(stage, "GetRootLayer") else None
+    session_layer = stage.GetSessionLayer() if hasattr(stage, "GetSessionLayer") else None
+    muted = list(stage.GetMutedLayers()) if hasattr(stage, "GetMutedLayers") else []
+
+    used_layers: list[str] = []
+    if hasattr(stage, "GetUsedLayers"):
+        for lyr in stage.GetUsedLayers():
+            used_layers.append(getattr(lyr, "identifier", str(lyr)))
+
+    sublayers: list[str] = []
+    if root_layer is not None and hasattr(root_layer, "subLayerPaths"):
+        sublayers = list(root_layer.subLayerPaths)
+
+    return {
+        "node": node.path(),
+        "root_layer": getattr(root_layer, "identifier", None) if root_layer else None,
+        "session_layer": getattr(session_layer, "identifier", None) if session_layer else None,
+        "sublayers": sublayers,
+        "muted_layers": muted,
+        "used_layers": used_layers[:100],
+    }
