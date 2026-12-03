@@ -44,7 +44,6 @@ When Houdini 22 starts:
 Using **Claude Code**, **OpenAI Codex**, **Bionic**, **LM Studio**, **Cursor**, **Windsurf**, **Cline**, or another agent?  
 Just clone this repository, open your agent in the repository folder, and paste this prompt — the agent will read [`SKILL.md`](SKILL.md) and install & configure **Houdini 22 MCP** for itself automatically:
 
-**English Prompt:**
 > Read `./SKILL.md` in this repository and follow its self-installation procedure to set up and configure **Houdini 22 MCP** for yourself and Houdini 22, then verify the live connection using `sys_active_context`.
 
 ---
@@ -97,11 +96,5 @@ The agent works directly inside your open Houdini project unless you explicitly 
 8. **`system_ui`** (10 actions): `active_context` (live open project detection), `info`, `scene_manage`, `env_and_prefs`, `viewport_control` (incl. PNG screenshot), `capture_pane_screenshot`, `render_quad_view`, `houdini_help`, `desktop_control`, `execute_python`.
 
 ---
-
-## Development & Tests
-
-```bash
-uv run pytest -v
-```
 
 Licensed under the [MIT License](LICENSE).
