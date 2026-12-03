@@ -1,7 +1,8 @@
 """Portable cross-platform installer for Houdini 22 MCP.
 
-Generates Houdini 22 package manifest and configures MCP entries for
-Antigravity, LM Studio, and Bionic without hardcoding paths in the repo.
+Supports both in-place installation from a cloned repo and clean standalone
+runtime-only deployment into a separate `--install-dir` (excluding tests,
+git history, source dev files, and dev dependencies).
 """
 
 from __future__ import annotations
@@ -11,6 +12,8 @@ import json
 import os
 import platform
 import shutil
+import subprocess
+import sys
 from pathlib import Path
 from typing import Any
 
@@ -18,12 +21,18 @@ from typing import Any
 REPO_ROOT = Path(__file__).resolve().parent.parent
 
 
-def _executable_path() -> str:
+def _executable_path(base_root: Path) -> str:
     if platform.system() == "Windows":
-        exe = REPO_ROOT / ".venv" / "Scripts" / "houdini-22-mcp.exe"
+        exe = base_root / ".venv" / "Scripts" / "houdini-22-mcp.exe"
     else:
-        exe = REPO_ROOT / ".venv" / "bin" / "houdini-22-mcp"
+        exe = base_root / ".venv" / "bin" / "houdini-22-mcp"
     return exe.as_posix()
+
+
+def _venv_python_path(base_root: Path) -> Path:
+    if platform.system() == "Windows":
+        return base_root / ".venv" / "Scripts" / "python.exe"
+    return base_root / ".venv" / "bin" / "python"
 
 
 def _houdini_packages_dir() -> Path:
@@ -53,11 +62,64 @@ def _save_json(path: Path, data: dict[str, Any]) -> None:
     path.write_text(json.dumps(data, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
 
 
-def install_houdini(replace_legacy: bool = False) -> None:
+def copy_runtime_files(repo_root: Path, install_dir: Path) -> None:
+    """Copy only runtime plugin & documentation files into `install_dir`."""
+    install_dir.mkdir(parents=True, exist_ok=True)
+
+    src_plugin = repo_root / "houdini_plugin"
+    dst_plugin = install_dir / "houdini_plugin"
+    if dst_plugin.exists():
+        shutil.rmtree(dst_plugin)
+
+    def _ignore(directory: str, names: list[str]) -> set[str]:
+        ignored: set[str] = set()
+        for name in names:
+            if name in ("__pycache__", ".pytest_cache") or name.endswith((".pyc", ".pyo")):
+                ignored.add(name)
+            elif Path(directory) == src_plugin and name == "houdini_22_mcp.json":
+                # Omit template manifest; real manifest goes to Houdini packages dir.
+                ignored.add(name)
+        return ignored
+
+    shutil.copytree(src_plugin, dst_plugin, ignore=_ignore)
+
+    for fname in ("SKILL.md", "LICENSE"):
+        src_file = repo_root / fname
+        if src_file.exists():
+            shutil.copy2(src_file, install_dir / fname)
+
+
+def setup_standalone_venv(repo_root: Path, install_dir: Path) -> None:
+    """Create a production-only venv inside `install_dir` and install the wheel."""
+    uv_bin = shutil.which("uv")
+    venv_dir = install_dir / ".venv"
+    if uv_bin:
+        subprocess.run([uv_bin, "venv", str(venv_dir), "--clear"], check=True)
+        subprocess.run(
+            [
+                uv_bin,
+                "pip",
+                "install",
+                "--python",
+                str(_venv_python_path(install_dir)),
+                str(repo_root),
+            ],
+            check=True,
+        )
+    else:
+        subprocess.run([sys.executable, "-m", "venv", "--clear", str(venv_dir)], check=True)
+        subprocess.run(
+            [str(_venv_python_path(install_dir)), "-m", "pip", "install", str(repo_root)],
+            check=True,
+        )
+    print(f"[OK] Prepared standalone runtime venv: {venv_dir}")
+
+
+def install_houdini(base_root: Path, replace_legacy: bool = False) -> None:
     pkg_dir = _houdini_packages_dir()
     pkg_dir.mkdir(parents=True, exist_ok=True)
-    plugin_root = (REPO_ROOT / "houdini_plugin").as_posix()
-    python_path = (REPO_ROOT / "houdini_plugin" / "python").as_posix()
+    plugin_root = (base_root / "houdini_plugin").as_posix()
+    python_path = (base_root / "houdini_plugin" / "python").as_posix()
 
     manifest = {
         "enable": True,
@@ -90,7 +152,9 @@ def install_houdini(replace_legacy: bool = False) -> None:
                 print(f"[WARN] Could not update legacy package {legacy_pkg}: {exc}")
 
 
-def _mcp_server_entry(profile: str, model_tier: str | None = None) -> dict[str, Any]:
+def _mcp_server_entry(
+    base_root: Path, profile: str, model_tier: str | None = None
+) -> dict[str, Any]:
     args = [
         "--transport",
         "stdio",
@@ -101,7 +165,7 @@ def _mcp_server_entry(profile: str, model_tier: str | None = None) -> dict[str, 
         args.extend(["--model-tier", model_tier])
     args.extend(["--houdini-host", "127.0.0.1", "--houdini-port", "18811"])
     return {
-        "command": _executable_path(),
+        "command": _executable_path(base_root),
         "args": args,
     }
 
@@ -124,20 +188,27 @@ def _update_mcp_config(
     print(f"[OK] Configured '{server_key}' in {config_path}")
 
 
-def install_antigravity(replace_legacy: bool = False) -> None:
+def install_antigravity(base_root: Path, replace_legacy: bool = False) -> None:
     cfg = Path.home() / ".gemini" / "config" / "mcp_config.json"
     key = "houdini" if replace_legacy else "houdini-22-mcp"
-    _update_mcp_config(cfg, key, _mcp_server_entry("full"), replace_legacy)
+    _update_mcp_config(cfg, key, _mcp_server_entry(base_root, "full"), replace_legacy)
 
 
-def install_lmstudio_bionic(replace_legacy: bool = False) -> None:
+def install_lmstudio_bionic(
+    base_root: Path, replace_legacy: bool = False
+) -> None:
     cfg = Path.home() / ".lmstudio" / "mcp.json"
     key = "houdini" if replace_legacy else "houdini-22-mcp"
     _update_mcp_config(
-        cfg, key, _mcp_server_entry("adaptive", model_tier="local"), replace_legacy
+        cfg,
+        key,
+        _mcp_server_entry(base_root, "adaptive", model_tier="local"),
+        replace_legacy,
     )
 
-    skill_src = REPO_ROOT / "SKILL.md"
+    skill_src = base_root / "SKILL.md"
+    if not skill_src.exists():
+        skill_src = REPO_ROOT / "SKILL.md"
     if skill_src.exists():
         skill_dst_dir = Path.home() / ".lmstudio" / "skills" / "houdini-22-mcp"
         skill_dst_dir.mkdir(parents=True, exist_ok=True)
@@ -147,6 +218,12 @@ def install_lmstudio_bionic(replace_legacy: bool = False) -> None:
 
 def main() -> None:
     parser = argparse.ArgumentParser(description="Install Houdini 22 MCP locally.")
+    parser.add_argument(
+        "--install-dir",
+        type=Path,
+        default=None,
+        help="Optional standalone target directory for runtime-only files + production .venv (no tests/git/dev files).",
+    )
     parser.add_argument(
         "--target",
         nargs="+",
@@ -160,15 +237,25 @@ def main() -> None:
         help="Disable legacy houdini_mcp.json and replace existing 'houdini' MCP entries.",
     )
     args = parser.parse_args()
+
+    if args.install_dir is not None:
+        base_root = args.install_dir.expanduser().resolve()
+        if base_root == REPO_ROOT.resolve():
+            raise ValueError("--install-dir must be separate from the git repository root")
+        copy_runtime_files(REPO_ROOT, base_root)
+        setup_standalone_venv(REPO_ROOT, base_root)
+    else:
+        base_root = REPO_ROOT
+
     targets = set(args.target)
     do_all = "all" in targets
 
     if do_all or "houdini" in targets:
-        install_houdini(replace_legacy=args.replace_legacy)
+        install_houdini(base_root, replace_legacy=args.replace_legacy)
     if do_all or "antigravity" in targets:
-        install_antigravity(replace_legacy=args.replace_legacy)
+        install_antigravity(base_root, replace_legacy=args.replace_legacy)
     if do_all or "lmstudio" in targets or "bionic" in targets:
-        install_lmstudio_bionic(replace_legacy=args.replace_legacy)
+        install_lmstudio_bionic(base_root, replace_legacy=args.replace_legacy)
 
 
 if __name__ == "__main__":

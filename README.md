@@ -22,6 +22,9 @@ uv sync --extra dev
 
 # Install Houdini 22 package + configure Antigravity, LM Studio & Bionic automatically:
 uv run python scripts/install.py --target all
+
+# Optional: clean standalone runtime-only install (excludes tests, git, and dev files):
+uv run python scripts/install.py --install-dir "<INSTALL_DIR>" --target all
 ```
 
 If you are upgrading from an older Houdini MCP plugin, add `--replace-legacy` to disable `houdini_mcp.json` and update existing `"houdini"` MCP entries cleanly:

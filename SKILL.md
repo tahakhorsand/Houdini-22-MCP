@@ -61,6 +61,9 @@ The cross-platform installer (`scripts/install.py`) automatically resolves `<PAT
 ```bash
 # Install for all supported clients (add --replace-legacy to replace an older Houdini MCP):
 uv run python scripts/install.py --target all --replace-legacy
+
+# Or deploy ONLY runtime files + a clean production venv into a separate <INSTALL_DIR> (zero dev files):
+uv run python scripts/install.py --install-dir "<INSTALL_DIR>" --target all --replace-legacy
 ```
 
 Or install manually for a specific agent using `<PATH_TO_REPO>` replaced with the actual repository directory:
