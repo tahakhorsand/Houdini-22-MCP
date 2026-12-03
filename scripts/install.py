@@ -83,6 +83,13 @@ def copy_runtime_files(repo_root: Path, install_dir: Path) -> None:
 
     shutil.copytree(src_plugin, dst_plugin, ignore=_ignore)
 
+    src_skills = repo_root / "skills"
+    dst_skills = install_dir / "skills"
+    if dst_skills.exists():
+        shutil.rmtree(dst_skills)
+    if src_skills.is_dir():
+        shutil.copytree(src_skills, dst_skills)
+
     for fname in ("SKILL.md", "LICENSE"):
         src_file = repo_root / fname
         if src_file.exists():
@@ -214,6 +221,18 @@ def install_lmstudio_bionic(
         skill_dst_dir.mkdir(parents=True, exist_ok=True)
         shutil.copy2(skill_src, skill_dst_dir / "SKILL.md")
         print(f"[OK] Installed SKILL.md to {skill_dst_dir / 'SKILL.md'}")
+
+    skills_dir = base_root / "skills"
+    if not skills_dir.is_dir():
+        skills_dir = REPO_ROOT / "skills"
+    if skills_dir.is_dir():
+        for sub in skills_dir.iterdir():
+            sub_skill = sub / "SKILL.md"
+            if sub.is_dir() and sub_skill.is_file():
+                dst = Path.home() / ".lmstudio" / "skills" / sub.name
+                dst.mkdir(parents=True, exist_ok=True)
+                shutil.copy2(sub_skill, dst / "SKILL.md")
+                print(f"[OK] Installed skill '{sub.name}' to {dst / 'SKILL.md'}")
 
 
 def main() -> None:

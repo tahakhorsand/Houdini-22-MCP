@@ -26,6 +26,8 @@ def test_copy_runtime_files_excludes_dev_files(tmp_path: Path):
     assert (target / "houdini_plugin" / "python" / "houdini_22_bridge" / "__init__.py").is_file()
     assert (target / "houdini_plugin" / "python_panels" / "houdini_22_mcp.pypanel").is_file()
     assert (target / "houdini_plugin" / "toolbar" / "houdini_22_mcp.shelf").is_file()
+    assert (target / "skills" / "houdini-artist" / "SKILL.md").is_file()
+    assert (target / "skills" / "copernicus-pbr" / "SKILL.md").is_file()
     assert (target / "SKILL.md").is_file()
     assert (target / "LICENSE").is_file()
 

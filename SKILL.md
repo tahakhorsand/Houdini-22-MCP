@@ -79,6 +79,12 @@ Or install manually for a specific agent using `<PATH_TO_REPO>` replaced with th
 5. **Cursor / Windsurf / Cline / Other MCP Agents**:
    Add an MCP server entry running `<PATH_TO_REPO>/.venv/Scripts/houdini-22-mcp.exe` (or `uv --directory <PATH_TO_REPO> run houdini-22-mcp`) with args `["--transport", "stdio", "--profile", "adaptive"]`.
 
-### Step C: Verify Live Connection
+## 4. Included Workflow Skills
+- `skills/houdini-artist/SKILL.md`: Production Houdini 22 artist conventions (`CONTROLS` yellow null, `OUT_*` green nulls, MaterialX Builder, stage-boundary checks, 3-attempt revision budget).
+- `skills/copernicus-pbr/SKILL.md`: Copernicus procedural PBR material authoring & Solaris/Karma XPU lookdev verification.
+
+---
+
+## 5. Verification
 1. Launch **Houdini 22** (or open **Windows → Python Panel → Houdini 22 MCP** if Houdini was already open).
 2. Call `sys_active_context` and confirm Houdini's active `.hip` file, version (`22.0.x`), and networks are returned.

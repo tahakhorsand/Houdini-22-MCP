@@ -97,4 +97,12 @@ The agent works directly inside your open Houdini project unless you explicitly 
 
 ---
 
+## Included Agent Skills
+
+- [`SKILL.md`](SKILL.md): Core Houdini 22 MCP usage & universal self-installation guide
+- [`skills/houdini-artist/SKILL.md`](skills/houdini-artist/SKILL.md): Production Houdini 22 artist workflow (`OUT_*` / `CONTROLS` conventions, stage-boundary inspection, MaterialX builders)
+- [`skills/copernicus-pbr/SKILL.md`](skills/copernicus-pbr/SKILL.md): Tileable procedural PBR material authoring in Copernicus & Karma XPU lookdev
+
+---
+
 Licensed under the [MIT License](LICENSE).
