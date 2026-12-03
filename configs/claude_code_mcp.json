@@ -1,0 +1,18 @@
+{
+  "mcpServers": {
+    "houdini-22-mcp": {
+      "type": "stdio",
+      "command": "<PATH_TO_REPO>/.venv/Scripts/houdini-22-mcp.exe",
+      "args": [
+        "--transport",
+        "stdio",
+        "--profile",
+        "full",
+        "--houdini-host",
+        "127.0.0.1",
+        "--houdini-port",
+        "18811"
+      ]
+    }
+  }
+}

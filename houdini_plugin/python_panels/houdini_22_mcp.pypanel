@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<pythonPanelDocument>
+  <interface name="houdini_22_mcp_panel" label="Houdini 22 MCP" icon="MISC_python" showNetworkNavigationBar="false" help_url="">
+    <script><![CDATA[
+def onCreateInterface():
+    from houdini_22_bridge.ui import create_panel
+    return create_panel()
+]]></script>
+    <includeInToolbarMenu menu_position="200" create_separator="false"/>
+    <help><![CDATA[Houdini 22 MCP Bridge Control Panel (port 18811, safety modes, live RPC log).]]></help>
+  </interface>
+</pythonPanelDocument>

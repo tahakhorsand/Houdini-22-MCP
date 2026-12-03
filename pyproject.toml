@@ -1,0 +1,34 @@
+[build-system]
+requires = ["hatchling>=1.25.0"]
+build-backend = "hatchling.build"
+
+[project]
+name = "houdini-22-mcp"
+version = "0.1.0"
+description = "Houdini 22 MCP — Deep Houdini 22 MCP server and plugin with active project detection and capability-aware tool routing for Antigravity, Bionic, LM Studio, Claude Code, and Codex."
+readme = "README.md"
+requires-python = ">=3.10"
+dependencies = [
+    "mcp>=1.6.0",
+    "pydantic>=2.0",
+    "starlette>=0.40.0",
+    "uvicorn>=0.30.0",
+]
+
+[project.optional-dependencies]
+dev = [
+    "pytest>=8.0",
+    "pytest-asyncio>=0.24",
+]
+
+[project.scripts]
+houdini-22-mcp = "houdini_22_mcp.cli:main"
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/houdini_22_mcp"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+asyncio_mode = "auto"
+asyncio_default_fixture_loop_scope = "function"
+pythonpath = [".", "src", "houdini_plugin/python"]

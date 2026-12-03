@@ -1,0 +1,21 @@
+{
+    "enable": true,
+    "path": "<PATH_TO_REPO>/houdini_plugin",
+    "env": [
+        {
+            "HOUDINI_22_MCP_ROOT": "<PATH_TO_REPO>/houdini_plugin"
+        },
+        {
+            "HOUDINI_22_MCP_PORT": "18811"
+        },
+        {
+            "HOUDINI_22_MCP_AUTOSTART": "1"
+        },
+        {
+            "PYTHONPATH": {
+                "value": "<PATH_TO_REPO>/houdini_plugin/python",
+                "method": "prepend"
+            }
+        }
+    ]
+}
