@@ -5,9 +5,41 @@ build-backend = "hatchling.build"
 [project]
 name = "houdini-22-mcp"
 version = "0.1.0"
-description = "Houdini 22 MCP — Deep Houdini 22 MCP server and plugin with active project detection and capability-aware tool routing for Antigravity, Bionic, LM Studio, Claude Code, and Codex."
+description = "Houdini 22 MCP — Deep SideFX Houdini 22 MCP server and native plugin with 91 tools, active project detection, and adaptive tool routing for Antigravity, LM Studio, Bionic, Claude Code, Cursor, and Codex."
 readme = "README.md"
+license = { text = "MIT" }
 requires-python = ">=3.10"
+keywords = [
+    "houdini",
+    "houdini-22",
+    "sidefx-houdini",
+    "mcp",
+    "mcp-server",
+    "model-context-protocol",
+    "solaris",
+    "usd",
+    "karma",
+    "vex",
+    "copernicus",
+    "kinefx",
+    "apex",
+    "lm-studio",
+    "claude-code",
+    "antigravity",
+]
+classifiers = [
+    "Development Status :: 4 - Beta",
+    "Intended Audience :: Developers",
+    "Intended Audience :: End Users/Desktop",
+    "License :: OSI Approved :: MIT License",
+    "Programming Language :: Python :: 3",
+    "Programming Language :: Python :: 3.10",
+    "Programming Language :: Python :: 3.11",
+    "Programming Language :: Python :: 3.12",
+    "Programming Language :: Python :: 3.13",
+    "Topic :: Multimedia :: Graphics :: 3D Modeling",
+    "Topic :: Software Development :: Libraries :: Python Modules",
+]
 dependencies = [
     "mcp>=1.6.0",
     "pydantic>=2.0",
@@ -20,6 +52,11 @@ dev = [
     "pytest>=8.0",
     "pytest-asyncio>=0.24",
 ]
+
+[project.urls]
+Homepage = "https://github.com/tahakhorsand/Houdini-22-MCP"
+Repository = "https://github.com/tahakhorsand/Houdini-22-MCP"
+Issues = "https://github.com/tahakhorsand/Houdini-22-MCP/issues"
 
 [project.scripts]
 houdini-22-mcp = "houdini_22_mcp.cli:main"

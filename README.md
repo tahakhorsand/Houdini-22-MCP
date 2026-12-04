@@ -1,13 +1,35 @@
-# Houdini 22 MCP
+# Houdini 22 MCP — SideFX Houdini 22 Model Context Protocol Server & Plugin
 
-**Houdini 22 MCP** (`houdini-22-mcp`) is a deep, production-grade **SideFX Houdini 22** MCP server and native Houdini plugin with **active open-project detection**, a **Central Intelligent Capability Router**, and support for **Antigravity**, **LM Studio**, **Bionic**, **Claude Code**, **Codex**, and any MCP-compatible agent.
+[![Houdini 22](https://img.shields.io/badge/SideFX-Houdini%2022-FF4713?style=flat-square&logo=houdini&logoColor=white)](https://www.sidefx.com/)
+[![Python 3.10–3.13](https://img.shields.io/badge/Python-3.10%E2%80%933.13-3776AB?style=flat-square&logo=python&logoColor=white)](https://www.python.org/)
+[![MCP Tools](https://img.shields.io/badge/MCP%20Tools-91%20Actions%20%7C%208%20Domains-0EA5E9?style=flat-square)](#deep-houdini-domains-91-actions)
+[![License: MIT](https://img.shields.io/badge/License-MIT-22C55E?style=flat-square)](LICENSE)
+[![GitHub Stars](https://img.shields.io/github/stars/tahakhorsand/Houdini-22-MCP?style=flat-square)](https://github.com/tahakhorsand/Houdini-22-MCP/stargazers)
 
-- **91 deep Houdini RPC actions** across **8 domains**
+**Houdini 22 MCP** (`houdini-22-mcp`) is a deep, production-grade **SideFX Houdini 22 Model Context Protocol (MCP) server** and **zero-dependency native Houdini 22 plugin** (`houdini_22_bridge`). It gives AI coding and 3D agents full procedural control over **SOPs, LOPs / Solaris USD, Karma XPU, VEX Wrangles, VOPs, DOPs simulations, PDG / TOPs, Copernicus (COPs), KineFX & APEX rigging, HDAs, viewport screenshots, and live scene inspection**.
+
+Designed for **Antigravity**, **LM Studio**, **Bionic**, **Claude Code**, **Cursor**, **Windsurf**, **Cline**, **OpenAI Codex**, and any MCP-compatible client over **`stdio`**, **`sse`**, or **`streamable-http`**.
+
+## Key Highlights
+
+- **91 deep Houdini RPC actions** across **8 domains** (`graph`, `params`, `geometry`, `solaris`, `simulation`, `animation`, `cops_tops`, `system_ui`)
 - **Active Project Auto-Detection (`sys_active_context`)**: Automatically detects the currently open `.hip` scene, active network editor path, selected nodes, and `/obj` `/stage` `/img` `/tasks` contents so the agent works inside your live project without overwriting or resetting it
 - **Zero-dependency Houdini 22 plugin** (Python 3.13 stdlib + `hou` + `PySide6`/`PySide2`) on TCP port `18811`
-- **Atomic Graph-as-Code** (`graph_batch_execute`) with `$alias` wiring, single-undo grouping, and automatic rollback
-- **Qt Control Panel (`Houdini 22 MCP`)** with Start/Stop/Restart, live RPC log, Safety Modes (`FULL`, `SAFE`, `READ_ONLY`), and `Undo Last`
-- **LM Studio & Bionic Ready**: Auto-detects `lm-studio` / `bionic` clients and adapts tool count to 10 compact unified tools with full access to all 91 actions
+- **Atomic Graph-as-Code (`graph_batch_execute`)**: Build, wire (`$alias`), layout, and color entire node networks in one call with single-undo grouping (`hou.undos.group`) and automatic rollback on failure
+- **Visual Viewport & Render Feedback**: Capture single viewport PNGs, specific UI panes, 4-camera **quad views**, **turntable** sequences, and pixel-level **image diffs** (`compare_images`)
+- **Qt Control Panel (`Houdini 22 MCP`)**: Start/Stop/Restart server, live RPC log, Safety Modes (`FULL`, `SAFE`, `READ_ONLY`), and `Undo Last`
+- **LM Studio & Bionic Ready**: Auto-detects `lm-studio` / `bionic` clients and adapts tool count to **10 compact unified tools** with full access to all **91 actions**
+
+## Table of Contents
+
+- [Quick Install (Recommended)](#quick-install-recommended)
+- [Universal 1-Prompt Setup (For Any AI Agent)](#universal-1-prompt-setup-for-any-ai-agent)
+- [Manual Client Configurations](#manual-client-configurations)
+- [Active Project Auto-Detection (`sys_active_context`)](#active-project-auto-detection-sys_active_context)
+- [Capability Router Profiles](#capability-router-profiles)
+- [Deep Houdini Domains (91 Actions)](#deep-houdini-domains-91-actions)
+- [Included Agent Skills](#included-agent-skills)
+- [FAQ](#faq)
 
 ---
 
@@ -102,6 +124,19 @@ The agent works directly inside your open Houdini project unless you explicitly 
 - [`SKILL.md`](SKILL.md): Core Houdini 22 MCP usage & universal self-installation guide
 - [`skills/houdini-artist/SKILL.md`](skills/houdini-artist/SKILL.md): Production Houdini 22 artist workflow (`OUT_*` / `CONTROLS` conventions, stage-boundary inspection, MaterialX builders)
 - [`skills/copernicus-pbr/SKILL.md`](skills/copernicus-pbr/SKILL.md): Tileable procedural PBR material authoring in Copernicus & Karma XPU lookdev
+
+---
+
+## FAQ
+
+**Does Houdini 22 include a general-purpose MCP server out of the box?**  
+No. SideFX Houdini 22's built-in `bin/mcp` CLI is a legacy movie conversion utility, and SideFX's experimental APEX Script MCP preview focuses only on APEX rigging documentation. **Houdini 22 MCP** provides full live scene control across SOPs, LOPs/Solaris, Karma, VEX, VOPs, DOPs, TOPs, Copernicus, KineFX, APEX, and viewport capture.
+
+**How does Houdini 22 MCP avoid overwhelming local LLMs (LM Studio / Bionic / small context windows)?**  
+The built-in **Capability Router** exposes 10 unified tools in `compact` / `adaptive` mode (`8 domain_* dispatchers + houdini_batch + houdini_router`) while keeping all 91 actions callable—and expands individual domains on demand.
+
+**Is it safe to use on an existing production `.hip` file?**  
+Yes. All mutations run inside Houdini's main thread with `hou.undos.group`, `graph_batch_execute` rolls back on error, `READ_ONLY` and `SAFE` modes block destructive actions in the Qt panel, and `sys_active_context` ensures the agent inspects your live scene first.
 
 ---
 
